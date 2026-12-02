@@ -18,13 +18,16 @@ carries the arc-capacity vector `u` with the source's standing hypothesis `x ≤
 requires the digraph to be **simple** (`Function.Injective fun a => (tail a, head a)`),
 **loopless** (`∀ a, tail a ≠ head a`) and **acyclic**
 (`∃ r : W → ℕ, ∀ a, r (tail a) < r (head a)`). Each of those four is an *added* hypothesis,
-so the Prop being refuted is weaker than any reading of Conjecture 1.3 — and that
-implication is itself kernel-checked, not asserted:
+so the Prop being refuted is weaker than the bare transcription, and that implication is
+kernel-checked:
 
 ```lean
 theorem DGGCostConjectureFull_of_DGGCostConjecture (R : Type) [CommRing R] [LinearOrder R]
     [IsStrictOrderedRing R] (h : DGGCostConjecture R) : DGGCostConjectureFull R
 ```
+
+That the added hypotheses only weaken a reading of Conjecture 1.3 is the clause-by-clause
+comparison in `Submission.lean`'s header, read by hand.
 
 The bare form's refutation, `dgg_cost_conjecture_false : ¬ DGGCostConjecture ℚ`, is kept as
 a corollary and as the searchable name.

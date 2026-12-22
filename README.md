@@ -108,7 +108,7 @@ at this instance. For Theorem 1.8 the check is kernel-checked as
 — every deviation is at most 26 ≤ 30, on both sides. So the counterexample bites at the
 `d_max` grade only, which is exactly the grade Conjecture 1.3 asserts.
 
-**Informal corollary — not formalized, and pending ratification.** Since the instance is
+**Informal corollary — not formalized.** Since the instance is
 planar *and* acyclic, it also shows that the `2·d_max` of TVZ Theorem 1.8 **cannot be
 improved to `d_max`** for planar instances — equivalently, that Morell–Skutella
 Conjecture 1.4 fails even when restricted to planar instances (it already fails in general,

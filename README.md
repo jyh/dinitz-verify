@@ -32,8 +32,9 @@ comparison in `Submission.lean`'s header, read by hand.
 The bare form's refutation, `dgg_cost_conjecture_false : ¬ DGGCostConjecture ℚ`, is kept as
 a corollary and as the searchable name.
 
-This is the second entry of the "kernel referee" program, after
-[`jacobian-verify`](https://github.com/jyh/jacobian-verify).
+This is the second repository of its kind here, after
+[`jacobian-verify`](https://github.com/jyh/jacobian-verify): a kernel check of a
+counterexample that others announced.
 
 ## Repository layout
 
@@ -45,7 +46,7 @@ mechanically rather than taken on trust.
 
 | file | what it is |
 |---|---|
-| [`Challenge.lean`](Challenge.lean) | **the statement.** Imports only Mathlib; declares `IsWalk`, `uload` and `DGGCostConjectureFull`, and states `goemans_cost_conjecture_false` with a `sorry` body. Nothing is proved here — this is the file to review against the quotes from the primary source (given below, and in the header of `Submission.lean`). 111 lines, most of them comment. |
+| [`Challenge.lean`](Challenge.lean) | **the statement.** Imports only Mathlib; declares `IsWalk`, `uload` and `DGGCostConjectureFull`, and states `goemans_cost_conjecture_false` with a `sorry` body. Nothing is proved here — this is the file to review against the quotes from the primary source in the header of `Submission.lean`. 111 lines, most of them comment. |
 | [`Submission.lean`](Submission.lean) | **the proof.** `import Challenge`, then everything else, in namespace `Submission`, ending in `Submission.goemans_cost_conjecture_false`. No `sorry`. |
 | [`check.py`](check.py) | `lake build`, the axiom audit, and the bridge below — plus an independent Python brute force of the instance (see "Independent cross-check"). |
 
@@ -57,9 +58,10 @@ discharges the stated Prop is itself type-checked, by the bridge
 example : (¬ DGGCostConjectureFull ℚ) := Submission.goemans_cost_conjecture_false
 ```
 
-which `check.py` elaborates. `check.py` also verifies that every theorem of
-`Submission.lean` depends on no axiom outside `[propext, Classical.choice, Quot.sound]` —
-in particular that none of them reaches through the `sorry` in `Challenge.lean`.
+which `check.py` elaborates. `check.py` also audits the 35 theorems in the
+`#print axioms` block of `Submission.lean`: it fails if one of them depends on an axiom
+outside `[propext, Classical.choice, Quot.sound]`, so none of the 35 reaches through the
+`sorry` in `Challenge.lean`.
 
 ## Where the conjecture is stated — and where it is not
 
@@ -68,17 +70,17 @@ Read this before citing anything here.
 The conjecture refuted is **not** in the 1999 Combinatorica paper of Dinitz, Garg and
 Goemans. That paper is the *theorem* — an unsplittable flow with additive capacity violation
 `d_max`, quoted as Theorem 1.2 in the header of `Submission.lean`. The cost strengthening is
-folklore:
-the primary source used here — Traub, Vargas Koch, Zenklusen, *Single-Source Unsplittable
+a later conjecture of Goemans; we know no text of it by Goemans, only the reports of other papers.
+The primary source used here — Traub, Vargas Koch, Zenklusen, *Single-Source Unsplittable
 Flows in Planar Graphs*, arXiv:2308.02651 — introduces it with the words
 
 > "Shortly thereafter, Goemans conjectured that the following stronger, cost-enhanced
 > version of the same result holds."
 
 **with no citation**, and then states it as their Conjecture 1.3. What is refuted here is
-therefore *TVZ's rendering* of that folklore conjecture, quoted verbatim in the header of
-`Submission.lean`. No claim is made about any other wording of it, and the DGG99 text itself
-was not consulted.
+therefore *TVZ's rendering* of that conjecture, quoted verbatim in the header of
+`Submission.lean`. No claim is made about any other wording of it. The 1999 text was searched
+for this on 2026-12-22: it states no conjecture, and no version with arc costs.
 
 ## Planarity: the instance is planar, and what that does and does not mean
 
@@ -105,8 +107,11 @@ at this instance. For Theorem 1.8 the check is kernel-checked as
 | `x(a)` | 10 | 6 | 24 | 10 | 14 | 5 | 9 | 4 | 5 |
 | deviation from `x` | 10 | 6 | 16 | 10 | 26 | 10 | 16 | 6 | 10 |
 
-— every deviation is at most 26 ≤ 30, on both sides. So the counterexample bites at the
-`d_max` grade only, which is exactly the grade Conjecture 1.3 asserts.
+— every deviation is at most 26 ≤ 30, on both sides, so the counterexample does not reach the
+`2·d_max` grade. It refutes the `d_max` that Conjecture 1.3 asserts, and every allowance below
+16 = (16/15)·`d_max`: the loads and `x` are integers, so a load that exceeds `x(a)` by less than
+16 exceeds it by at most 15, and `min_cost_capacity_good` applies. (This step is prose, not a
+Lean statement.)
 
 **Informal corollary — not formalized.** Since the instance is
 planar *and* acyclic, it also shows that the `2·d_max` of TVZ Theorem 1.8 **cannot be
@@ -145,18 +150,22 @@ kernel-checked verification.
 ### The attribution chain
 
 Traub–Vargas Koch–Zenklusen introduce the conjecture without citation. The chain does end
-somewhere: Salazar–Skutella (*Single-source k-splittable min-cost flows*) cite it as
+somewhere. Skutella (*Approximating the single source unsplittable min-cost flow problem*,
+Math. Program. 91 (2002) 493–514, Section 7) reports it as "Goemans (personal communication,
+January 2000)", and Salazar–Skutella (*Single-source k-splittable min-cost flows*) cite it as
 "Goemans [4]", where [4] is *"M. X. Goemans, January 2000, Personal communication."* No
 document — a date and a form of transmission. Every difference among the published
-restatements is downstream of that. (This provenance was traced by
+restatements is downstream of that. (The Salazar–Skutella reference was traced by
 [DiscreteAlias](https://github.com/DiscreteAlias); see below.)
 
 ## Related formalization, and the other wordings
 
 **[DiscreteAlias/unsplittable-flow](https://github.com/DiscreteAlias/unsplittable-flow)**
 is an independent Lean 4 formalization of the same counterexample, written without
-knowledge of this one (announced five days after this repository, in the same
-[Zulip thread](https://leanprover.zulipchat.com/#narrow/channel/583339-AI-authored-projects/topic/Counterexample.20to.20Dinitz-Garg-Goemans.20conjecture)).
+knowledge of this one: by its own account it was completed five days after this repository was
+published, and this one was found on 2026-07-30, "after the work here was sealed". (This
+repository was announced in a
+[Zulip thread](https://leanprover.zulipchat.com/#narrow/channel/583339-AI-authored-projects/topic/Counterexample.20to.20Dinitz-Garg-Goemans.20conjecture).)
 The two developments differ in useful ways, and each covers ground the other does not:
 
 - **The statement catalogue (theirs).** This repository is explicit that it refutes the
@@ -167,16 +176,25 @@ The two developments differ in useful ways, and each covers ground the other doe
   and modalities differ (two assert polynomial-time computability, four assert existence;
   refuting a poly-time claim is weaker than refuting an existence claim). Their repository
   refutes all six, including both convex-combination forms, which this one does not cover.
-- **Statement generality (here).** `min_cost_capacity_good` quantifies over arbitrary
-  walk-triples (no vertex-simplicity assumption is needed — though on this acyclic
-  instance the two readings coincide, by the rank function `[0,1,2,3,4,4,4]`); the theorem
-  is generic over ordered rings; and `check.py` bridges `Challenge` against `Submission`,
-  which catches statement drift.
+- **Statement generality (here).** The conjecture is stated with walks, so no
+  vertex-simplicity is assumed in the statement; their statements use vertex-simple paths,
+  and they prove the walk form at this instance (on this acyclic instance the two readings
+  coincide, by the rank function `[0,1,2,3,4,4,4]`). The refutation
+  `not_DGGCostConjectureFull` holds over every linearly ordered commutative ring; theirs is
+  over `ℚ` and `ℝ`. Both repositories check mechanically that the proof matches the stated
+  Prop. Theirs also refutes this repository's `DGGCostConjectureFull` over `ℚ`, by its own
+  proof (`UnsplittableFlow/Hickey.lean`).
 - **A caveat both repositories share:** both formalizations were written with Claude, so
   their agreement is *correlated, not independent*. The kernel de-correlates the proof
-  layer — both proofs are machine-checked from the same three axioms — but the
+  layer — both proofs are machine-checked from the same three axioms (theirs also declares
+  uninterpreted predicates, `PolyTime` among them, that some of its statements mention) — but the
   statement-choice layer is where independent judgment matters, and the six-wordings
   catalogue is exactly that de-correlation.
+
+There is also an
+[entry in the Isabelle Archive of Formal Proofs](https://isa-afp.org/entries/Dinitz_Garg_Goemans_Counterexample.html)
+on the same counterexample: another prover, other authors and another model of flows. It says
+that AI assistance was used for proof engineering.
 
 ## The instance
 
@@ -266,9 +284,9 @@ stated for the Full form, which closes all three; the instance discharges them
 | `flow_feasible`, `conservation_source` | `x` is a genuine feasible single-source flow |
 | `exists_capacity_good` | non-vacuity: a capacity-good routing exists |
 | `cost_sixty_attained`, `optimum_is_sixty` | 60 is the exact optimum, so Layer A is tight |
-| `dgg_theorem_holds_here` | **positive control**: the instance satisfies clause (i) of DGG Theorem 1.2 on its own |
+| `dgg_theorem_holds_here` | **positive control**: the instance satisfies the conclusion of DGG Theorem 1.2, which is clause (i) of Conjecture 1.3 on its own |
 | `cost_clause_alone_satisfiable` | **the other positive control**: clause (ii), the cost clause, is *also* satisfiable on its own — the all-`Z` routing costs `0 ≤ 58`. Each clause of Conjecture 1.3 is individually satisfiable at this instance; only their conjunction fails |
-| `two_dmax_conclusion_holds_here` | the conclusion of TVZ Theorem 1.8 (two-sided `2·d_max` + cost) holds here, so the refutation lands on the `d_max` grade only |
+| `two_dmax_conclusion_holds_here` | the conclusion of TVZ Theorem 1.8 (two-sided `2·d_max` + cost) holds here, so the refutation does not reach the `2·d_max` grade |
 | `arcs_simple`, `no_self_loops`, `rank_arc` | the digraph is simple, loopless and acyclic — the refutation is not an artifact of multigraphs, loops or cycles |
 | `the_six_walks_are_simple` | all six `s`→`t_i` walks are simple paths |
 
@@ -276,9 +294,10 @@ stated for the Full form, which closes all three; the instance discharges them
 
 - **No claim to the discovery.** Credit for the counterexample belongs to Dmitry Rybin and
   the GPT-5.6 Pro session he ran.
-- No claim about the *original* Combinatorica 1999 text: the conjecture is transcribed from
+- Nothing is transcribed from the *original* Combinatorica 1999 text: the conjecture is transcribed from
   arXiv:2308.02651 (Traub–Vargas Koch–Zenklusen), which states it as Conjecture 1.3 and
-  attributes it to Goemans without citation. The DGG 1999 paper itself was not fetched.
+  attributes it to Goemans without citation. The 1999 text was searched on 2026-12-22 and
+  states no conjecture.
 - **Planarity of the instance is not formalized** — it is the hand argument in the planarity
   section above. Every Lean statement in the file is independent of it.
 - The Morell–Skutella strengthenings (Conjectures 1.4/1.5 of the same paper) are **not**
@@ -287,17 +306,23 @@ stated for the Full form, which closes all three; the instance discharges them
   would in particular satisfy `flow_P(a) ≤ x(a) + d_max` with cost `≤ 58`, which
   `min_cost_capacity_good` excludes — but that inference is prose, not a Lean statement.
   Nothing at all is claimed about the cost-free Conjecture 1.5, nor about any weakened
-  `O(d_max)` version, beyond the informal corollary flagged above.
+  `O(d_max)` version, beyond the informal corollary flagged above. Later work, as of
+  2026-12-22: Conjecture 1.5 has been reported disproved too
+  ([arXiv:2608.13983](https://arxiv.org/abs/2608.13983)), and a relaxation of Goemans'
+  conjecture has been reported proved, with cost at most 3 times the fractional cost and load
+  at most `x(a) + 4·d_max` on every arc
+  ([arXiv:2612.31717](https://arxiv.org/abs/2612.31717)). Neither is checked here.
 - Nothing about generalizations of the instance (e.g. the parametrized families circulating
   on X); only this one instance is checked.
 
 ## Axiom report
 
-Every theorem in `Submission.lean` reports at most `[propext, Classical.choice, Quot.sound]`
+Each of the 35 theorems in the `#print axioms` block of `Submission.lean` reports at most
+`[propext, Classical.choice, Quot.sound]`
 — the three standard mathlib axioms. There is **no `sorry`** in the proof, **no
 `native_decide`**, and **no new axiom**. (The single `sorry` in the repository is the
-placeholder body of the theorem stated in `Challenge.lean`; `check.py` verifies that no
-theorem of `Submission.lean` reaches it — `sorryAx` appears in no axiom report.) Several
+placeholder body of the theorem stated in `Challenge.lean`; `check.py` verifies that none of
+those 35 reaches it — `sorryAx` appears in no axiom report.) Several
 theorems come in below even the three:
 `DGGCostConjectureFull_of_DGGCostConjecture` and `Dmax_is_max` use `[propext, Quot.sound]`,
 `the_six_are_walks` uses only `propext`, and `the_six_walks_are_simple` uses none at all.
@@ -306,8 +331,9 @@ theorems come in below even the three:
 emitted by the compile itself. To be precise about the scope: the two files declare 89 named
 constants besides `Challenge.lean`'s placeholder (53 theorems, 33 definitions, 2 inductive
 types, 1 `Decidable` instance); the block covers 35 of the 53 theorems — every result named
-anywhere in this README — and the 18 it omits are helper lemmas that the covered ones depend
-on, so their axiom footprint is subsumed (`#print axioms` reports transitive dependencies).
+anywhere in this README. The 18 it omits are helper lemmas. `#print axioms` reports transitive
+dependencies, so the axioms of a helper that a covered theorem uses are in that theorem's
+report; a helper that none of them uses is not audited.
 
 ## How to reproduce
 

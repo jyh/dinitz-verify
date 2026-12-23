@@ -320,8 +320,8 @@ stated for the Full form, which closes all three; the instance discharges them
 Each of the 35 theorems in the `#print axioms` block of `Submission.lean` reports at most
 `[propext, Classical.choice, Quot.sound]`
 — the three standard mathlib axioms. There is **no `sorry`** in the proof, **no
-`native_decide`**, and **no new axiom**. (The single `sorry` in the repository is the
-placeholder body of the theorem stated in `Challenge.lean`; `check.py` verifies that none of
+`native_decide`**, and **no new axiom**. (The single `sorry` in the two Lean files of the
+proof is the placeholder body of the theorem stated in `Challenge.lean`; `check.py` verifies that none of
 those 35 reaches it — `sorryAx` appears in no axiom report.) Several
 theorems come in below even the three:
 `DGGCostConjectureFull_of_DGGCostConjecture` and `Dmax_is_max` use `[propext, Quot.sound]`,

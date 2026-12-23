@@ -1,0 +1,52 @@
+name: Lean
+
+# Builds the two files from their source with the README's commands, so that a reader can see it pass without building it, and then asks two
+# things that a green build does not say: on which axioms does each declaration rest, whether or not an audit names it; and does
+# the kernel take every declaration when it reads the compiled file again. Only mathlib comes compiled.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash # with -eo pipefail
+
+jobs:
+  build:
+    name: the files build from their source, and what they rest on
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Lean, and mathlib's compiled files
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: The brute force, the build, the axiom audit and the bridge
+        run: python3 check.py
+      - name: The check below, on planted faults
+        run: python3 scripts/check_compiled.py --self-test
+      # The statement in Challenge.lean has a `sorry` for its proof on purpose, and nothing else may rest on it.
+      - name: What every declaration rests on, and the kernel again
+        run: python3 scripts/check_compiled.py Challenge.lean Submission.lean --sorry Challenge.goemans_cost_conjecture_false
+      # nanoda is a checker for Lean's proofs that others wrote, in Rust. It and the exporter are built here, each at one commit.
+      - name: A second kernel, and what it must refuse
+        run: |
+          git clone -q https://github.com/leanprover/lean4export "$RUNNER_TEMP/export"
+          git -C "$RUNNER_TEMP/export" checkout -q 3de59f10bc4b4a0f2de698597aeb1246caa0df0a # its tag v4.32.0-rc1
+          cp lean-toolchain "$RUNNER_TEMP/export/"
+          (cd "$RUNNER_TEMP/export" && lake build -q)
+          git clone -q https://github.com/ammkrn/nanoda_lib "$RUNNER_TEMP/nanoda"
+          git -C "$RUNNER_TEMP/nanoda" checkout -q 7aa17cf6d5aca6a298db935f5a317076db2d1e25
+          cargo build -q --release --locked --manifest-path "$RUNNER_TEMP/nanoda/Cargo.toml"
+          python3 scripts/second_kernel.py "$RUNNER_TEMP/export/.lake/build/bin/lean4export" "$RUNNER_TEMP/nanoda/target/release/nanoda_bin" Submission.lean

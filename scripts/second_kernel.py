@@ -4,8 +4,8 @@
   python3 scripts/second_kernel.py LEAN4EXPORT NANODA FILE.lean...
 
 lean4export writes a theorem with all that it uses, down to the axioms; nanoda checks each of these declarations and allows no axiom
-beyond the three below. Before that, nanoda must take a clean theorem and refuse three others: one on an axiom of its own, one with
-`sorry`, and one whose proof Lean's kernel was never given.
+beyond the three below. Before that, nanoda must take a clean theorem and refuse three others, each for its own reason: one on an axiom
+of its own, one with `sorry`, and one whose proof is wrong and was never given to Lean's kernel.
 
 What it does not say: that a statement means what a reader takes it to mean, or that the export is a true copy of the compiled file.
 """
@@ -35,7 +35,7 @@ def main (mods : List String) : IO Unit := do
 
 
 def second(tools, module, names, tmp, prefix=("lake", "env"), env=None):
-    """(declarations that nanoda took, or 0; its last words)"""
+    """(declarations that nanoda took, or 0; what it said)"""
     export, config = pathlib.Path(tmp, "export.ndjson"), pathlib.Path(tmp, "config.json")
     with open(export, "wb") as out:
         made = subprocess.run([*prefix, tools[0], module, "--", *names], cwd=ROOT, env=env, stdout=out, stderr=subprocess.PIPE, text=True)
@@ -48,7 +48,7 @@ def second(tools, module, names, tmp, prefix=("lake", "env"), env=None):
     said = run([tools[1], str(config)])
     words = (said.stdout + said.stderr).strip()
     took = re.search(r"^Checked (\d+) declarations with no (?:typechecker )?errors", words, re.M)
-    return int(took.group(1)) if said.returncode == 0 and took else 0, words[-600:]
+    return int(took.group(1)) if said.returncode == 0 and took else 0, words
 
 
 def main(args):
@@ -57,16 +57,21 @@ def main(args):
     tools, files, red = [os.path.abspath(a) for a in args[:2]], args[2:], 0
     with tempfile.TemporaryDirectory() as tmp:
         env = {**os.environ, "LEAN_PATH": tmp}
-        for module, name, text, taken in (("Clean", "clean", "theorem clean (p : Prop) : p ∨ ¬p := Classical.em p\n", True),
-                                          ("Axiom", "uses", "axiom bad : (1 : Nat) = 2\ntheorem uses : (1 : Nat) = 2 := bad\n", False),
-                                          ("Quiet", "quiet", QUIET, False), ("Forged", "forged", FORGED, False)):
+        for module, name, text, want in (
+            ("Clean", "clean", "theorem clean (p : Prop) : p ∨ ¬p := Classical.em p\n", "declarations with no errors"),
+            ("Axiom", "uses", "axiom bad : (1 : Nat) = 2\ntheorem uses : (1 : Nat) = 2 := bad\n", 'unpermitted axiom "bad"'),
+            ("Quiet", "quiet", QUIET, 'unpermitted axiom "sorryAx"'),
+            ("Forged", "forged", FORGED, "panicked at src/tc.rs"),  # nanoda's type checker: the proof is not a proof of the statement
+        ):
             src = pathlib.Path(tmp, module + ".lean")
             src.write_text(text, encoding="utf-8")
             made = run(["lean", f"--root={tmp}", "-o", str(src.with_suffix(".olean")), str(src)], env)
             n, words = second(tools, module, [name], tmp, (), env) if made.returncode == 0 else (0, "lean: " + made.stdout + made.stderr)
-            ok = (n > 0) == taken and not words.startswith(("lean: ", "lean4export: "))
+            lines = [w for w in words.splitlines() if w.strip()]
+            at = next((i for i, w in enumerate(lines) if want in w), None)
+            ok = at is not None and (n > 0) == (module == "Clean")
             red += not ok
-            print(f"{'ok    ' if ok else 'FAIL  '}{module}: {'taken' if n else 'refused'}: {words.splitlines()[-1][:200] if words else ''}")
+            print(f"{'ok    ' if ok else 'FAIL  '}{module}: {'taken' if n else 'refused'}: {' '.join(lines[at:at + 2]) if ok else words[-600:]}")
         script = pathlib.Path(tmp, "names.lean")
         script.write_text(NAMES, encoding="utf-8")
         for f in files:
@@ -75,8 +80,8 @@ def main(args):
             names = listed.stdout.split()
             n, words = second(tools, module, names, tmp) if listed.returncode == 0 and names else (0, "no theorem: " + listed.stdout + listed.stderr)
             red += not n
-            print(f"{f}: nanoda takes {n} declarations, the {len(names)} theorems of the file and all that they use, on the three axioms alone"
-                  if n else f"PROBLEM: {f}: {words}")
+            print(f"{f}: nanoda takes {n} declarations, the {len(names)} theorems of the file (with those that Lean made beside a definition) and all that they use, on the three axioms alone"
+                  if n else f"PROBLEM: {f}: {words[-1500:]}")
     return 1 if red else 0
 
 

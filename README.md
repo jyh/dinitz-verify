@@ -354,7 +354,7 @@ at `59e6477b`:
 - asks for the axioms of **every** declaration of the compiled files, 229 in all, the 18 helper lemmas included, and finds none beyond
   `propext`, `Classical.choice` and `Quot.sound`, but for the `sorry` of the statement in `Challenge.lean`;
 - gives each of the 229 to Lean's kernel a second time, which takes them all;
-- gives the 77 public theorems of `Submission.lean` (more than the page counts, for Lean makes some beside each definition)
+- gives the 77 public theorems of `Submission.lean` (more than the page counts, for Lean makes some beside each definition; the two private ones are used by public ones)
   and all that they use, 8,870 declarations, to [nanoda](https://github.com/ammkrn/nanoda_lib), a checker for Lean's proofs that others wrote, in Rust,
   which takes them all on those three axioms alone.
 

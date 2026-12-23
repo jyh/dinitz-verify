@@ -344,6 +344,24 @@ cases.
 Pinned: `leanprover/lean4:v4.32.0-rc1`; mathlib
 `360da6fa66c1273b76b6b2d8c5666fd5ac2e3b56`.
 
+## Checked on a hosted machine
+
+A [workflow](.github/workflows/lean.yml) repeats the check on each push to `main` and on each pull request, so that
+a reader can see it pass without a build of their own. [The run of 2026-12-23](https://github.com/jyh/dinitz-verify/actions/runs/51440167125),
+at `59e6477b`:
+
+- runs `check.py`;
+- asks for the axioms of **every** declaration of the compiled files, 229 in all, the 18 helper lemmas included, and finds none beyond
+  `propext`, `Classical.choice` and `Quot.sound`, but for the `sorry` of the statement in `Challenge.lean`;
+- gives each of the 229 to Lean's kernel a second time, which takes them all;
+- gives the 77 public theorems of `Submission.lean` (more than the page counts, for Lean makes some beside each definition)
+  and all that they use, 8,870 declarations, to [nanoda](https://github.com/ammkrn/nanoda_lib), a checker for Lean's proofs that others wrote, in Rust,
+  which takes them all on those three axioms alone.
+
+Each of the last three checks above must first refuse faults that were planted for it. None of them says that a statement
+means what a reader takes it to mean. Lean's own kernel believes mathlib's compiled files here, and nanoda reads a copy
+of the proofs that [lean4export](https://github.com/leanprover/lean4export) writes from the compiled files, and believes that copy.
+
 ## Independent cross-check
 
 `check.py` opens with a small, dependency-free Python brute force of the same claims

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gives every theorem of the compiled files to a second kernel: nanoda, a checker for Lean's proofs that others wrote, in Rust.
+"""Gives every public theorem of the compiled files to a second kernel: nanoda, a checker for Lean's proofs that others wrote, in Rust.
 
   python3 scripts/second_kernel.py LEAN4EXPORT NANODA FILE.lean...
 
@@ -7,7 +7,7 @@ lean4export writes a theorem with all that it uses, down to the axioms; nanoda c
 beyond the three below. Before that, nanoda must take a clean theorem and refuse three others, each for its own reason: one on an axiom
 of its own, one with `sorry`, and one whose proof is wrong and was never given to Lean's kernel.
 
-What it does not say: that a statement means what a reader takes it to mean, or that the export is a true copy of the compiled file.
+It does not reach a private theorem that no public one uses. What it does not say: that a statement means what a reader takes it to mean, or that the export is a true copy of the compiled file.
 """
 import json
 import os
@@ -80,7 +80,7 @@ def main(args):
             names = listed.stdout.split()
             n, words = second(tools, module, names, tmp) if listed.returncode == 0 and names else (0, "no theorem: " + listed.stdout + listed.stderr)
             red += not n
-            print(f"{f}: nanoda takes {n} declarations, the {len(names)} theorems of the file (with those that Lean made beside a definition) and all that they use, on the three axioms alone"
+            print(f"{f}: nanoda takes {n} declarations, the {len(names)} public theorems of the file (with those that Lean made beside a definition) and all that they use, on the three axioms alone"
                   if n else f"PROBLEM: {f}: {words[-1500:]}")
     return 1 if red else 0
 
